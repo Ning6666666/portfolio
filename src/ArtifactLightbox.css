@@ -1,0 +1,201 @@
+.artifact-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 4000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(14px, 3vw, 42px);
+  overflow-y: auto;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(30, 52, 76, 0.4), transparent 55%),
+    rgba(2, 5, 10, 0.9);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  animation: artifactFadeIn 0.35s ease both;
+}
+
+.artifact-lightbox__panel {
+  width: min(100%, 980px);
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: artifactRise 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.artifact-lightbox__bar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.artifact-lightbox__bar > div {
+  min-width: 0;
+}
+
+.artifact-lightbox__bar span {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--celestial-gold);
+  font-family: var(--display);
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.artifact-lightbox__bar h3 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--cn-display);
+  font-size: clamp(20px, 2.2vw, 30px);
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+}
+
+.artifact-lightbox__close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 15px;
+  border: 1px solid rgba(216, 184, 134, 0.38);
+  border-radius: 999px;
+  background: rgba(8, 13, 22, 0.68);
+  color: var(--celestial-gold-soft);
+  font-family: var(--cn-body);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  transition:
+    border-color 0.3s ease,
+    background-color 0.3s ease,
+    color 0.3s ease;
+}
+
+.artifact-lightbox__close:hover {
+  border-color: rgba(236, 214, 168, 0.78);
+  background: rgba(216, 184, 134, 0.14);
+  color: #fff7e6;
+}
+
+.artifact-lightbox__media {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(8px, 1.2vw, 14px);
+  border: 1px solid rgba(216, 184, 134, 0.32);
+  border-radius: 8px;
+  background:
+    linear-gradient(145deg, rgba(24, 42, 42, 0.9), rgba(7, 14, 22, 0.96)),
+    var(--surface);
+  box-shadow:
+    0 50px 120px -42px rgba(0, 0, 0, 0.95),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+
+.artifact-lightbox__media img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 74vh;
+  border-radius: 4px;
+  box-shadow: 0 28px 70px -30px rgba(0, 0, 0, 0.95);
+  user-select: none;
+}
+
+.artifact-lightbox__corner {
+  position: absolute;
+  z-index: 2;
+  width: 26px;
+  height: 26px;
+  border-color: rgba(216, 184, 134, 0.78);
+  border-style: solid;
+  border-width: 0;
+  pointer-events: none;
+}
+
+.artifact-lightbox__corner--tl {
+  top: 5px;
+  left: 5px;
+  border-top-width: 1px;
+  border-left-width: 1px;
+}
+
+.artifact-lightbox__corner--tr {
+  top: 5px;
+  right: 5px;
+  border-top-width: 1px;
+  border-right-width: 1px;
+}
+
+.artifact-lightbox__corner--bl {
+  bottom: 5px;
+  left: 5px;
+  border-bottom-width: 1px;
+  border-left-width: 1px;
+}
+
+.artifact-lightbox__corner--br {
+  right: 5px;
+  bottom: 5px;
+  border-right-width: 1px;
+  border-bottom-width: 1px;
+}
+
+.artifact-lightbox__caption {
+  margin: 0;
+  color: rgba(236, 214, 168, 0.72);
+  font-family: var(--cn-body);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-align: center;
+}
+
+@keyframes artifactFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes artifactRise {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 760px) {
+  .artifact-lightbox {
+    padding: 12px;
+    align-items: flex-start;
+  }
+
+  .artifact-lightbox__panel {
+    margin: 12px auto;
+    gap: 10px;
+  }
+
+  .artifact-lightbox__bar h3 {
+    font-size: 19px;
+  }
+
+  .artifact-lightbox__media img {
+    max-height: 68vh;
+  }
+
+  .artifact-lightbox__caption {
+    font-size: 10px;
+  }
+}

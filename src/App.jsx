@@ -1,14 +1,31 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Grainient from "./Grainient";
 import BorderGlow from "./BorderGlow";
 import SpotlightCard from "./SpotlightCard";
 import SpecularButton from "./SpecularButton";
 import GooeyNav from "./GooeyNav";
-import SlingButton from "./SlingButton";
-import LiquidEther from "./LiquidEther";
 import TiltedCard from "./TiltedCard";
-import Threads from "./Threads";
+import CardSwap, { Card } from "./CardSwap";
+import Starfield from "./Starfield";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { ArcaneSigil, ArcaneCardDecor, RuneShower } from "./ArcaneSigil";
 import { initPortfolioAnimations } from "./animations";
+
+function RefreshScrollOnMount() {
+  useEffect(() => {
+    const id = window.requestAnimationFrame(() => ScrollTrigger.refresh());
+    return () => window.cancelAnimationFrame(id);
+  }, []);
+  return null;
+}
+
+// 重资源 / 首屏外组件按需加载：减小首屏主包体积，避免阻塞首屏渲染
+const ArcaneWhales = lazy(() => import("./ArcaneWhales"));
+const LiquidEther = lazy(() => import("./LiquidEther"));
+const Threads = lazy(() => import("./Threads"));
+const ArcaneTome = lazy(() => import("./ArcaneTome"));
+const PosterConveyor = lazy(() => import("./PosterConveyor"));
+const SlingButton = lazy(() => import("./SlingButton"));
 
 const projects = [
   {
@@ -33,8 +50,29 @@ const projects = [
     ],
   },
   {
-    id: "ayan",
+    id: "xiban",
     number: "02",
+    title: "洗班",
+    english: "WASH IT OFF",
+    category: "AI ANIMATED SHORT",
+    year: "2026.12",
+    image: "/media/project-xiban.webp",
+    video: "/media/project-xiban-preview.mp4",
+    poster: "/media/project-xiban-poster.webp",
+    film: "/media/xiban-film.mp4",
+    summary:
+      "黄昏下班回到家，手机接连涌入的工作短信让他慌了神，匆忙冲进浴室，却在泡沫海浪、橡皮鸭与漫天泡泡里经历了一场荒诞又尽兴的奇幻冒险。洗完后回到床上，安稳睡去。",
+    metrics: ["00′45″", "LIBTV", "AI ANIMATED"],
+    tools: "LIBTV / DEEPSEEK",
+    highlights: [
+      "45 秒奇幻短片，把普通浴室转场成泡沫海洋：海浪、橡皮鸭、冲浪与泡泡构成一场释放压力的超现实冒险。",
+      "使用 LibTV 完成画面生成与制作，由 DeepSeek 辅助生成剧本与分镜，独立完成从概念到成片的全流程。",
+      "以手绘水彩质感呈现暖黄浴室与青绿海浪的强烈对比，在荒诞喜剧里收束回下班后的安稳睡眠。",
+    ],
+  },
+  {
+    id: "ayan",
+    number: "03",
     title: "吼山怪 · 阿岩",
     english: "A-YAN / CHARACTER IP",
     category: "CHARACTER IP & VISUAL SYSTEM",
@@ -69,6 +107,51 @@ const projects = [
       "统一角色、场景与周边视觉，让角色母版能够延展到不同内容与应用场景。",
       "结合 ChatGPT 打磨世界观与提示词，并通过 TapNow、豆包沉淀可复用的 AI 视觉生产流程。",
     ],
+  },
+];
+
+const productPosters = [
+  {
+    name: "MIRAGE 幻影",
+    product: "丝绒哑光唇釉 · 赤茶",
+    en: "MIRAGE · VELVET LIP GLAZE",
+    src: "/media/product-mirage-poster.webp",
+    alt: "MIRAGE 幻影丝绒哑光唇釉产品海报，赤茶色唇釉与一抹红棕色刷痕",
+  },
+  {
+    name: "白露 WHITE DEW",
+    product: "白茶与鼠尾草淡香水",
+    en: "WHITE DEW · EAU DE PARFUM",
+    src: "/media/product-bailu-poster.webp",
+    alt: "白露 WHITE DEW 白茶与鼠尾草淡香水产品海报，清晨窗边的香水瓶与无花果",
+  },
+  {
+    name: "TYPELAB 68",
+    product: "三模机械键盘",
+    en: "TYPELAB 68 · MECHANICAL KEYBOARD",
+    src: "/media/product-typelab-poster.webp",
+    alt: "TYPELAB 68 三模机械键盘产品海报，浅紫色桌面上的客制化键盘",
+  },
+  {
+    name: "NOCT 01",
+    product: "便携投影仪",
+    en: "NOCT 01 · PORTABLE PROJECTOR",
+    src: "/media/product-noct-poster.webp",
+    alt: "NOCT 01 便携投影仪产品海报，夜晚卧室中投出电影光影的投影仪",
+  },
+  {
+    name: "森屿 MORI",
+    product: "无花果与雨淡香水",
+    en: "MORI · EAU DE PARFUM",
+    src: "/media/product-mori-poster.webp",
+    alt: "森屿 MORI 无花果与雨淡香水产品海报，绿意窗边的香水瓶与无花果",
+  },
+  {
+    name: "纸鸢 KITE",
+    product: "轻量无线鼠标",
+    en: "KITE · WIRELESS MOUSE",
+    src: "/media/product-kite-poster.webp",
+    alt: "纸鸢 KITE 轻量无线鼠标产品海报，浅色桌面上的白色无线鼠标与咖啡",
   },
 ];
 
@@ -281,13 +364,15 @@ function MenuIcon({ open }) {
   );
 }
 
-function SectionLabel({ index, label, note }) {
+function SectionLabel({ index, label, note, chapter }) {
   return (
     <div className="section-label" data-reveal>
       <div className="section-label__index">
+        <span className="section-label__star">✦</span>
         <span>{index}</span>
         <i />
         <span>{label}</span>
+        {chapter ? <em className="section-label__chapter">{chapter}</em> : null}
       </div>
       {note ? <p>{note}</p> : null}
     </div>
@@ -353,9 +438,180 @@ function ProjectCover({ project }) {
     );
   }
 
-  return <img src={project.image} alt={`${project.title}项目主视觉`} />;
+  return <img src={project.image} alt={`${project.title}项目主视觉`} loading="lazy" decoding="async" />;
 }
 
+function WorkStack({ projects, onOpen, paused = false }) {
+  const rootRef = useRef(null);
+  const swapRef = useRef(null);
+  const captionTimer = useRef(null);
+  const frontRef = useRef(0);
+  const [size, setSize] = useState({ width: 1100, height: 640, distance: 56, vertical: 26 });
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [captionIndex, setCaptionIndex] = useState(0);
+  const [captionVisible, setCaptionVisible] = useState(true);
+
+  useEffect(() => () => window.clearTimeout(captionTimer.current), []);
+
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el) return undefined;
+
+    const measure = () => {
+      const containerWidth = el.clientWidth;
+      const narrow = window.matchMedia("(max-width: 768px)").matches;
+      const distance = narrow ? 12 : 56;
+      const vertical = narrow ? 10 : 26;
+      const width = Math.max(240, Math.min(1160, containerWidth - distance - 16));
+      const height = Math.round(width / (narrow ? 1.36 : 1.72));
+      setSize((prev) =>
+        Math.abs(prev.width - width) < 2 && prev.height === height && prev.distance === distance && prev.vertical === vertical
+          ? prev
+          : { width, height, distance, vertical },
+      );
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+
+  const handleChange = (index) => {
+    frontRef.current = index;
+    setActiveIndex(index);
+    setCaptionVisible(false);
+    window.clearTimeout(captionTimer.current);
+    captionTimer.current = window.setTimeout(() => {
+      setCaptionIndex(index);
+      setCaptionVisible(true);
+    }, 170);
+  };
+
+  const handleCardClick = (index) => {
+    if (index === frontRef.current) onOpen(projects[index]);
+  };
+
+  const goTo = (index) => {
+    if (index === activeIndex) return;
+    swapRef.current?.next();
+  };
+
+  const captionProject = projects[captionIndex];
+
+  return (
+    <div className="work-stack" data-reveal>
+      <div className="work-stack__stage" ref={rootRef}>
+        <CardSwap
+          ref={swapRef}
+          className="work-stack__swap"
+          width={size.width}
+          height={size.height}
+          cardDistance={size.distance}
+          verticalDistance={size.vertical}
+          depth={90}
+          skewAmount={4}
+          visibleCards={2}
+          delay={4600}
+          autoplay={!paused}
+          paused={paused}
+          pauseOnHover
+          draggable
+          speed={1.15}
+          bounce={0.42}
+          parallax={0.4}
+          hoverSpread={0.08}
+          dim={0.62}
+          cardRadius={20}
+          intro
+          theme="dark"
+          onChange={handleChange}
+          onCardClick={handleCardClick}
+        >
+          {projects.map((project, index) => {
+            const isFront = index === activeIndex;
+            return (
+              <Card key={project.id} customClass="work-stack__card">
+                <button
+                  type="button"
+                  className="project__visual"
+                  aria-label={isFront ? `查看${project.title}项目详情` : `切换到${project.title}`}
+                >
+                  {isFront ? (
+                    <ProjectCover project={project} />
+                  ) : (
+                    <img src={project.image} alt="" aria-hidden="true" draggable="false" loading="lazy" decoding="async" />
+                  )}
+                  <ArcaneCardDecor className="arcane-card-decor--media" rune={null} />
+                  <span className="project__index">P.{project.number}</span>
+                  <span className="project__year">{project.year}</span>
+                  <span className="project__overlay-title">
+                    <small>{project.category}</small>
+                    <strong>{project.title}</strong>
+                    <em>{project.english}</em>
+                  </span>
+                  <span className="project__open">
+                    {project.film ? "WATCH FILM" : "VIEW CASE"}
+                    <ArrowUpRight />
+                  </span>
+                </button>
+              </Card>
+            );
+          })}
+        </CardSwap>
+      </div>
+
+      <div className="work-stack__controls">
+        <div className="work-stack__nav">
+          <button type="button" className="work-stack__arrow" onClick={() => swapRef.current?.prev()} aria-label="上一部作品">
+            <span aria-hidden="true">←</span>
+          </button>
+          <span className="work-stack__count">
+            <strong>0{activeIndex + 1}</strong>
+            <i>/</i>0{projects.length}
+          </span>
+          <button type="button" className="work-stack__arrow" onClick={() => swapRef.current?.next()} aria-label="下一部作品">
+            <span aria-hidden="true">→</span>
+          </button>
+        </div>
+
+        <div className="work-stack__dots" role="tablist" aria-label="切换作品">
+          {projects.map((project, index) => (
+            <button
+              key={project.id}
+              type="button"
+              role="tab"
+              className={index === activeIndex ? "is-active" : ""}
+              aria-selected={index === activeIndex}
+              aria-label={project.title}
+              onClick={() => goTo(index)}
+            >
+              <span />
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className={`project__caption work-stack__caption ${captionVisible ? "" : "is-switching"}`} aria-live="polite">
+        <div>
+          <span>{captionProject.category}</span>
+          <h3>{captionProject.title}</h3>
+          <em>{captionProject.english}</em>
+        </div>
+        <p>{captionProject.summary}</p>
+        <div className="project__metrics">
+          {captionProject.metrics.map((metric) => (
+            <span key={metric}>{metric}</span>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 function ProjectModal({ project, onClose }) {
   useEffect(() => {
     if (!project) return undefined;
@@ -403,7 +659,7 @@ function ProjectModal({ project, onClose }) {
               aria-label={`${project.title}完整短片`}
             />
           ) : (
-            <img src={project.image} alt={`${project.title}项目主视觉`} />
+            <img src={project.image} alt={`${project.title}项目主视觉`} decoding="async" />
           )}
         </div>
         <div className="project-modal__content">
@@ -447,11 +703,27 @@ function App() {
   const [emailCopied, setEmailCopied] = useState(false);
   const [phoneCopied, setPhoneCopied] = useState(false);
   const [time, setTime] = useState("");
+  const [ambientReady, setAmbientReady] = useState(false);
   const [navActive, setNavActive] = useState(() => {
     const index = NAV_HASHES.indexOf(window.location.hash);
     return index >= 0 ? index : 0;
   });
   const heroVideoRef = useRef(null);
+
+  useEffect(() => {
+    let idleId;
+    let timerId;
+    const mountAmbient = () => setAmbientReady(true);
+    if (typeof window.requestIdleCallback === "function") {
+      idleId = window.requestIdleCallback(mountAmbient, { timeout: 1800 });
+    } else {
+      timerId = window.setTimeout(mountAmbient, 500);
+    }
+    return () => {
+      if (idleId) window.cancelIdleCallback?.(idleId);
+      if (timerId) window.clearTimeout(timerId);
+    };
+  }, []);
 
   useEffect(() => {
     const video = heroVideoRef.current;
@@ -622,23 +894,38 @@ function App() {
     <div className="site-shell">
       <header className={`nav-wrap ${scrolled ? "is-scrolled" : ""} ${menuOpen ? "menu-is-open" : ""}`}>
         <div className="nav-ether" aria-hidden="true">
-          <LiquidEther
-            colors={["#0a0d12", "#243a4a", "#9db8d2"]}
-            intensity={1}
-            mouseForce={22}
-            cursorSize={110}
-            persistence={0.8}
-            resolution={0.5}
-            clickBurst={false}
-            autoDemo
-            autoSpeed={0.6}
-            autoIntensity={2.4}
-            intro
-          />
+          {(scrolled || menuOpen) && (
+            <Suspense fallback={null}>
+              <LiquidEther
+                colors={["#0a0d12", "#243a4a", "#9db8d2"]}
+                intensity={1}
+                mouseForce={22}
+                cursorSize={110}
+                persistence={0.8}
+                resolution={0.5}
+                clickBurst={false}
+                autoDemo
+                autoSpeed={0.6}
+                autoIntensity={2.4}
+                intro
+              />
+            </Suspense>
+          )}
         </div>
         <nav className="nav container" aria-label="主导航">
           <a className="brand" href="#top" onClick={closeMenu} aria-label="回到首页">
-            <span className="brand__mark">LZ</span>
+            <span className="brand__mark" aria-hidden="true">
+              <svg viewBox="0 0 48 48" focusable="false">
+                <circle className="brand__mark-ring" cx="24" cy="24" r="22.2" />
+                <circle className="brand__mark-ticks" cx="24" cy="24" r="17.2" />
+                <path
+                  className="brand__mark-star"
+                  d="M24 5.2 26.5 21.5 42.8 24 26.5 26.5 24 42.8 21.5 26.5 5.2 24 21.5 21.5Z"
+                />
+                <circle className="brand__mark-core" cx="24" cy="24" r="9.6" />
+              </svg>
+              <span className="brand__mark-text">LZ</span>
+            </span>
             <span className="brand__text">
               廖振宁
               <small>VISUAL DESIGNER</small>
@@ -654,13 +941,21 @@ function App() {
               theme="dark"
               size="md"
               frame
-              color="#9db8d2"
-              activeTextColor="#0c1015"
-              particleCount={8}
+              color="#e2c27f"
+              activeTextColor="#111827"
+              colors={["#ecd6a8", "#9db8d2", "#d8b878"]}
+              particleCount={9}
               spread={28}
               gooeyness={0.5}
               wobble={0.5}
               hoverEffect
+              style={{
+                "--gn-frame": "rgba(8, 14, 27, 0.86)",
+                "--gn-frame-edge": "rgba(216, 184, 134, 0.44)",
+                "--gn-frame-highlight": "rgba(236, 214, 168, 0.36)",
+                "--gn-ink": "#f3eee3",
+                "--gn-muted": "rgba(208, 220, 236, 0.72)"
+              }}
             />
           </div>
 
@@ -713,19 +1008,24 @@ function App() {
 
       <main id="top">
         <div className="site-background" aria-hidden="true">
+          <div className="site-nebula site-nebula--one" />
+          <div className="site-nebula site-nebula--two" />
           <Grainient
-            colors={["#050506", "#0a0d12", "#14202b", "#243a4a", "#3a5a70"]}
+            colors={["#03050c", "#060b17", "#0d1b2e", "#1b304a", "#434a63"]}
             angle={0}
-            flow={0.9}
-            silk={0.35}
-            grainAmount={0.04}
-            speed={0.4}
-            saturation={0.75}
-            contrast={0.9}
+            flow={0.85}
+            silk={0.32}
+            grainAmount={0.045}
+            speed={0.35}
+            saturation={0.72}
+            contrast={0.94}
             interactive={false}
             clickSwirl={false}
-            dpr={1.5}
+            dpr={1}
           />
+          <Starfield />
+          <Suspense fallback={null}>{ambientReady && <ArcaneWhales />}</Suspense>
+          <div className="site-vignette" />
         </div>
         <section className="hero">
           <video
@@ -748,10 +1048,22 @@ function App() {
             <span />
             <span />
           </div>
+          <div className="hero__cosmos" aria-hidden="true">
+            <div className="hero__moon" />
+            <div className="hero__beam" />
+            <Starfield density={0.68} className="starfield--hero" />
+            <div className="hero__sigil hero__sigil--outer">
+              <ArcaneSigil />
+            </div>
+            <div className="hero__sigil hero__sigil--inner">
+              <ArcaneSigil />
+            </div>
+          </div>
+          <RuneShower variant="hero" />
 
           <div className="hero__content container">
             <div className="hero__eyebrow">
-              <span>PORTFOLIO / 2026</span>
+              <span>✦ PORTFOLIO / 2026 · ARCANE ARCHIVE</span>
               <span>CHINA · AVAILABLE FOR COLLABORATION</span>
             </div>
 
@@ -788,6 +1100,11 @@ function App() {
             </div>
 
             <div className="hero__foot">
+              <div className="hero__chapter">
+                <span>CHAPTER I</span>
+                <i />
+                <span>序章 · 星夜启程</span>
+              </div>
               <a className="hero__scroll" href="#about">
                 <span>向下探索</span>
                 <span className="hero__scroll-icon">
@@ -798,19 +1115,26 @@ function App() {
           </div>
 
           <div className="hero__side-note" aria-hidden="true">
-            <span>SELECTED WORKS</span>
+            <span>ARCANE ARCHIVE</span>
             <i />
-            <span>2023 — 2027</span>
+            <span>VOL. 01 — 2026</span>
           </div>
         </section>
 
         <section className="section about">
+          <div className="section-decor section-decor--about" aria-hidden="true">
+            <ArcaneSigil />
+          </div>
+          <RuneShower variant="about" />
           <div className="container">
             <div id="about" className="section-anchor" aria-hidden="true" />
-            <SectionLabel index="01" label="PROFILE" note="DESIGNING BETWEEN CRAFT, CULTURE & COMPUTE" />
+            <SectionLabel index="01" label="PROFILE" chapter="第一章 · 星图初启" note="DESIGNING BETWEEN CRAFT, CULTURE & COMPUTE" />
 
             <div className="about__grid">
               <div className="about__portrait" data-reveal>
+                <div className="about__portrait-orbit" aria-hidden="true">
+                  <ArcaneSigil />
+                </div>
                 <TiltedCard
                   className="about__portrait-tilt"
                   containerWidth="100%"
@@ -826,7 +1150,7 @@ function App() {
                   intro
                 >
                   <div className="about__portrait-frame">
-                    <img src="/media/liao-portrait.webp" alt="廖振宁肖像" />
+                    <img src="/media/liao-portrait.webp" alt="廖振宁肖像" loading="lazy" decoding="async" />
                     <span className="about__portrait-scan" aria-hidden="true" />
                   </div>
                 </TiltedCard>
@@ -848,22 +1172,23 @@ function App() {
                   <SpotlightCard
                     className="summary-card"
                     theme="dark"
-                    spotlightColor="#9db8d2"
-                    intensity={0.12}
+                    spotlightColor="#e0c28c"
+                    intensity={0.16}
                     spotlightSize={260}
                     softness={0.7}
                     shape="circle"
-                    borderGlow={0.5}
+                    borderGlow={0.55}
                     proximity={80}
                     smoothing={0.3}
                     ambient={false}
                     flare
                     grain={0}
                     style={{
-                      "--spotlight-card-surface": "rgba(15, 18, 22, 0.62)",
-                      "--spotlight-card-border": "rgba(241, 237, 228, 0.1)",
+                      "--spotlight-card-surface": "rgba(8, 14, 27, 0.72)",
+                      "--spotlight-card-border": "rgba(216, 186, 134, 0.24)",
                     }}
                   >
+                    <ArcaneCardDecor rune={1} />
                     <span className="summary-card__index">01</span>
                     <div>
                       <h3>
@@ -876,22 +1201,23 @@ function App() {
                   <SpotlightCard
                     className="summary-card"
                     theme="dark"
-                    spotlightColor="#9db8d2"
-                    intensity={0.12}
+                    spotlightColor="#e0c28c"
+                    intensity={0.16}
                     spotlightSize={260}
                     softness={0.7}
                     shape="circle"
-                    borderGlow={0.5}
+                    borderGlow={0.55}
                     proximity={80}
                     smoothing={0.3}
                     ambient={false}
                     flare
                     grain={0}
                     style={{
-                      "--spotlight-card-surface": "rgba(15, 18, 22, 0.62)",
-                      "--spotlight-card-border": "rgba(241, 237, 228, 0.1)",
+                      "--spotlight-card-surface": "rgba(8, 14, 27, 0.72)",
+                      "--spotlight-card-border": "rgba(216, 186, 134, 0.24)",
                     }}
                   >
+                    <ArcaneCardDecor rune={5} />
                     <span className="summary-card__index">02</span>
                     <div>
                       <h3>
@@ -904,22 +1230,23 @@ function App() {
                   <SpotlightCard
                     className="summary-card"
                     theme="dark"
-                    spotlightColor="#9db8d2"
-                    intensity={0.12}
+                    spotlightColor="#e0c28c"
+                    intensity={0.16}
                     spotlightSize={260}
                     softness={0.7}
                     shape="circle"
-                    borderGlow={0.5}
+                    borderGlow={0.55}
                     proximity={80}
                     smoothing={0.3}
                     ambient={false}
                     flare
                     grain={0}
                     style={{
-                      "--spotlight-card-surface": "rgba(15, 18, 22, 0.62)",
-                      "--spotlight-card-border": "rgba(241, 237, 228, 0.1)",
+                      "--spotlight-card-surface": "rgba(8, 14, 27, 0.72)",
+                      "--spotlight-card-border": "rgba(216, 186, 134, 0.24)",
                     }}
                   >
+                    <ArcaneCardDecor rune={6} />
                     <span className="summary-card__index">03</span>
                     <div>
                       <h3>
@@ -959,6 +1286,11 @@ function App() {
                     <small>编剧 / 分镜 / 生成 / 剪辑</small>
                   </div>
                   <div>
+                    <span>2026.12</span>
+                    <p>《洗班》AI 动画短片</p>
+                    <small>LibTV 制作 / 剧本 · 分镜 / 生成</small>
+                  </div>
+                  <div>
                     <span>2026</span>
                     <p>《吼山怪 · 阿岩》</p>
                     <small>角色 IP / 视觉系统</small>
@@ -975,9 +1307,12 @@ function App() {
         </section>
 
         <section className="section work">
+          <div className="section-decor section-decor--work" aria-hidden="true">
+            <ArcaneSigil />
+          </div>
           <div className="container">
             <div id="work" className="section-anchor" aria-hidden="true" />
-            <SectionLabel index="02" label="SELECTED WORK" note="A CURATED SET OF IMAGES, SYSTEMS & MOVING STORIES" />
+            <SectionLabel index="02" label="SELECTED WORK" chapter="第二章 · 作品秘境" note="A CURATED SET OF IMAGES, SYSTEMS & MOVING STORIES" />
 
             <div className="work__heading" data-reveal>
               <h2>
@@ -987,113 +1322,7 @@ function App() {
               <p>从单帧到系统，从角色到叙事。以克制的方式，让每个项目拥有自己的气质。</p>
             </div>
 
-            <div className="work__featured">
-              {projects.slice(0, 1).map((project) => (
-                <article className="project project--featured" key={project.id} data-reveal>
-                  <TiltedCard
-                    className="project__tilt"
-                    containerWidth="100%"
-                    containerHeight="100%"
-                    imageWidth="100%"
-                    imageHeight="100%"
-                    rotateAmplitude={10}
-                    scaleOnHover={1.04}
-                    glare={0.5}
-                    shadow={0.55}
-                    radius={18}
-                    smoothness={0.6}
-                    intro
-                  >
-                    <button
-                      type="button"
-                      className="project__visual"
-                      onClick={() => setActiveProject(project)}
-                      aria-label={`查看${project.title}项目详情`}
-                    >
-                      <ProjectCover project={project} />
-                      <span className="project__index">P.{project.number}</span>
-                      <span className="project__year">{project.year}</span>
-                      <span className="project__overlay-title">
-                        <small>{project.category}</small>
-                        <strong>{project.title}</strong>
-                        <em>{project.english}</em>
-                      </span>
-                      <span className="project__open">
-                        {project.film ? "WATCH FILM" : "VIEW CASE"}
-                        <ArrowUpRight />
-                      </span>
-                    </button>
-                  </TiltedCard>
-                  <div className="project__caption">
-                    <div>
-                      <span>{project.category}</span>
-                      <h3>{project.title}</h3>
-                      <em>{project.english}</em>
-                    </div>
-                    <p>{project.summary}</p>
-                    <div className="project__metrics">
-                      {project.metrics.map((metric) => (
-                        <span key={metric}>{metric}</span>
-                      ))}
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
-
-            <div className="work__grid">
-              {projects.slice(1).map((project) => (
-                <article className="project" key={project.id} data-reveal>
-                  <TiltedCard
-                    className="project__tilt"
-                    containerWidth="100%"
-                    containerHeight="100%"
-                    imageWidth="100%"
-                    imageHeight="100%"
-                    rotateAmplitude={10}
-                    scaleOnHover={1.04}
-                    glare={0.5}
-                    shadow={0.55}
-                    radius={18}
-                    smoothness={0.6}
-                    intro
-                  >
-                    <button
-                      type="button"
-                      className="project__visual"
-                      onClick={() => setActiveProject(project)}
-                      aria-label={`查看${project.title}项目详情`}
-                    >
-                      <ProjectCover project={project} />
-                      <span className="project__index">P.{project.number}</span>
-                      <span className="project__year">{project.year}</span>
-                      <span className="project__overlay-title">
-                        <small>{project.category}</small>
-                        <strong>{project.title}</strong>
-                        <em>{project.english}</em>
-                      </span>
-                      <span className="project__open">
-                        {project.film ? "WATCH FILM" : "VIEW CASE"}
-                        <ArrowUpRight />
-                      </span>
-                    </button>
-                  </TiltedCard>
-                  <div className="project__caption">
-                    <div>
-                      <span>{project.category}</span>
-                      <h3>{project.title}</h3>
-                      <em>{project.english}</em>
-                    </div>
-                    <p>{project.summary}</p>
-                    <div className="project__metrics">
-                      {project.metrics.map((metric) => (
-                        <span key={metric}>{metric}</span>
-                      ))}
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
+            <WorkStack projects={projects.slice(0, 2)} onOpen={setActiveProject} paused={Boolean(activeProject)} />
 
             {projects
               .filter((project) => project.boards?.length)
@@ -1101,62 +1330,32 @@ function App() {
                 <div className="project-boards" key={project.id} data-reveal>
                   <div className="project-boards__head">
                     <div>
-                      <span>PROJECT BOARDS / 0{project.boards.length}</span>
+                      <span>✦ ARCANE GRIMOIRE / 0{project.boards.length} PLATES</span>
                       <h3>
                         {project.title}
                         <em>{project.english}</em>
                       </h3>
                     </div>
-                    <p>完整展板 / 点击查看原图</p>
+                    <p>点击封面开卷 · 拖动书页翻阅</p>
                   </div>
 
-                  <div className="project-boards__grid">
-                    {project.boards.map((board, index) => (
-                      <TiltedCard
-                        className="board-tilt"
-                        key={board.src}
-                        containerWidth="100%"
-                        containerHeight="100%"
-                        imageWidth="100%"
-                        imageHeight="100%"
-                        rotateAmplitude={9}
-                        scaleOnHover={1.035}
-                        glare={0.45}
-                        shadow={0.5}
-                        radius={18}
-                        smoothness={0.6}
-                        intro
-                      >
-                        <a
-                          className="board-card"
-                          href={board.src}
-                          target="_blank"
-                          rel="noreferrer"
-                          aria-label={`查看${board.label}完整展板`}
-                        >
-                          <img src={board.src} alt={board.alt} />
-                          <span className="board-card__index">0{index + 1}</span>
-                          <span className="board-card__label">
-                            {board.label}
-                            <small>{board.english}</small>
-                          </span>
-                          <span className="board-card__open">
-                            VIEW FULL SIZE
-                            <ArrowUpRight size={14} />
-                          </span>
-                        </a>
-                      </TiltedCard>
-                    ))}
-                  </div>
+                  <Suspense fallback={null}>
+                    <ArcaneTome project={project} />
+                    <PosterConveyor posters={productPosters} />
+                    <RefreshScrollOnMount />
+                  </Suspense>
                 </div>
               ))}
           </div>
         </section>
 
         <section className="section capabilities">
+          <div className="section-decor section-decor--capabilities" aria-hidden="true">
+            <ArcaneSigil />
+          </div>
           <div className="container">
             <div id="capabilities" className="section-anchor" aria-hidden="true" />
-            <SectionLabel index="03" label="CAPABILITIES" note="ONE VISUAL LANGUAGE, TRANSLATED ACROSS MEDIA" />
+            <SectionLabel index="03" label="CAPABILITIES" chapter="第三章 · 能力图鉴" note="ONE VISUAL LANGUAGE, TRANSLATED ACROSS MEDIA" />
 
             <div className="capabilities__intro" data-reveal>
               <h2>
@@ -1177,18 +1376,33 @@ function App() {
                   className="capability-card"
                   data-reveal
                   edgeSensitivity={30}
-                  glowColor="205 32% 68%"
-                  backgroundColor="#0c1015"
+                  glowColor="40 48% 66%"
+                  backgroundColor="#080e1b"
                   borderRadius={24}
                   glowRadius={16}
-                  glowIntensity={0.7}
+                  glowIntensity={0.72}
                   coneSpread={25}
                   animated={false}
-                  colors={["#9db8d2", "#8aa6c1", "#c0d1e2"]}
+                  colors={["#9db8d2", "#d8b878", "#ead4a8"]}
                   fillOpacity={0}
                 >
+                  <span className="capability-card__liquid" aria-hidden="true">
+                    <span className="capability-card__liquid-rising">
+                      <svg className="capability-card__wave capability-card__wave--back" viewBox="0 0 600 40" preserveAspectRatio="none">
+                        <path d="M0,20 C25,2 50,2 75,20 C100,38 125,38 150,20 C175,2 200,2 225,20 C250,38 275,38 300,20 C325,2 350,2 375,20 C400,38 425,38 450,20 C475,2 500,2 525,20 C550,38 575,38 600,20 V40 H0 Z" />
+                      </svg>
+                      <svg className="capability-card__wave capability-card__wave--front" viewBox="0 0 600 40" preserveAspectRatio="none">
+                        <path d="M0,20 C25,38 50,38 75,20 C100,2 125,2 150,20 C175,38 200,38 225,20 C250,2 275,2 300,20 C325,38 350,38 375,20 C400,2 425,2 450,20 C475,38 500,38 525,20 C550,2 575,2 600,20 V40 H0 Z" />
+                        <path className="capability-card__wave-foam" d="M0,20 C25,38 50,38 75,20 C100,2 125,2 150,20 C175,38 200,38 225,20 C250,2 275,2 300,20 C325,38 350,38 375,20 C400,2 425,2 450,20 C475,38 500,38 525,20 C550,2 575,2 600,20" />
+                      </svg>
+                    </span>
+                  </span>
+                  <ArcaneCardDecor rune={null} />
                   <div className="capability-card__top">
-                    <span>{capability.number}</span>
+                    <span>
+                      <i aria-hidden="true">✦</i>
+                      {capability.number} / ARCANA
+                    </span>
                     <ArrowUpRight size={20} />
                   </div>
                   <div className="capability-card__diagram" aria-hidden="true">
@@ -1235,28 +1449,40 @@ function App() {
         </section>
 
         <section className="contact">
+          <div className="contact__portal" aria-hidden="true">
+            <div className="contact__portal-glow" />
+            <div className="contact__portal-ring contact__portal-ring--outer">
+              <ArcaneSigil />
+            </div>
+            <div className="contact__portal-ring contact__portal-ring--inner">
+              <ArcaneSigil />
+            </div>
+          </div>
+          <RuneShower variant="contact" />
           <div className="contact__glow" aria-hidden="true" />
           <div className="contact__threads" aria-hidden="true">
-            <Threads
-              color="#9db8d2"
-              accentColor="#c0d1e2"
-              lineCount={70}
-              thickness={0.55}
-              softness={1.2}
-              amplitude={1.5}
-              distance={0.4}
-              waves={1.0}
-              speed={0.5}
-              split={0.04}
-              fray={0.5}
-              angle={22}
-              taper={0.85}
-              brightness={1.3}
-              fade={0.35}
-              opacity={0.55}
-              enableMouseInteraction={false}
-              parting={0}
-            />
+            <Suspense fallback={null}>
+              <Threads
+                color="#c9a76a"
+                accentColor="#9db8d2"
+                lineCount={70}
+                thickness={0.55}
+                softness={1.2}
+                amplitude={1.5}
+                distance={0.4}
+                waves={1.0}
+                speed={0.5}
+                split={0.04}
+                fray={0.5}
+                angle={22}
+                taper={0.85}
+                brightness={1.25}
+                fade={0.35}
+                opacity={0.48}
+                enableMouseInteraction={false}
+                parting={0}
+              />
+            </Suspense>
           </div>
           <div className="contact__grid container">
             <div id="contact" className="section-anchor" aria-hidden="true" />
@@ -1265,7 +1491,7 @@ function App() {
                 <span className="status-dot" />
                 <span>AVAILABLE FOR SELECTED PROJECTS</span>
               </div>
-              <span>04 / CONTACT</span>
+              <span>✦ CHAPTER IV · 第四章 · 传送之门</span>
             </div>
 
             <div className="contact__main">
@@ -1356,26 +1582,30 @@ function App() {
       </main>
 
       <div className={`back-to-top ${scrolled ? "is-visible" : ""}`}>
-        <SlingButton
-          onSend={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          padColor="#f1ede4"
-          iconColor="#0c1015"
-          accentColor="#9db8d2"
-          wellColor="#161c23"
-          bandColor="#3a4653"
-          size={52}
-          strokeWidth={3}
-          armAt={48}
-          maxPull={160}
-          launchSpeed={2600}
-          recoil={0.2}
-          flight={120}
-          particles={12}
-          spread={60}
-          axis="any"
-          tapSends
-          ariaLabel="返回顶部"
-        />
+        {scrolled && (
+          <Suspense fallback={null}>
+            <SlingButton
+            onSend={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+            padColor="#f1ede4"
+            iconColor="#0c1015"
+            accentColor="#9db8d2"
+            wellColor="#161c23"
+            bandColor="#3a4653"
+            size={52}
+            strokeWidth={3}
+            armAt={48}
+            maxPull={160}
+            launchSpeed={2600}
+            recoil={0.2}
+            flight={120}
+            particles={12}
+            spread={60}
+            axis="any"
+            tapSends
+            ariaLabel="返回顶部"
+            />
+          </Suspense>
+        )}
       </div>
 
       <ProjectModal project={activeProject} onClose={() => setActiveProject(null)} />
