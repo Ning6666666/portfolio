@@ -108,6 +108,8 @@ const CardSwap = forwardRef(
       theme = 'dark',
       onCardClick,
       onChange,
+      onSettle,
+      onDragChange,
       className = '',
       children
     },
@@ -164,7 +166,9 @@ const CardSwap = forwardRef(
       dim: clamp(dim, 0, 1),
       bounds,
       onCardClick,
-      onChange
+      onChange,
+      onSettle,
+      onDragChange
     };
 
     useImperativeHandle(
@@ -225,6 +229,7 @@ const CardSwap = forwardRef(
         tx: 0,
         ty: 0,
         dragged: false,
+        settled: true,
         autoplay: s0.autoplay,
         paused: s0.paused,
         delay: s0.delay
@@ -362,8 +367,9 @@ const CardSwap = forwardRef(
           }
           if (card.hold > time || card.phase !== 'rest') busy = true;
           for (const axis of AXES) {
-            const limit = axis === 'p' ? 0.001 : 0.02;
-            if (Math.abs(target[axis] - card[axis]) > limit || Math.abs(card.v[axis]) > limit) busy = true;
+            const posLimit = axis === 'p' ? 0.004 : axis === 'r' ? 0.12 : 0.8;
+            const velLimit = axis === 'p' ? 0.015 : axis === 'r' ? 0.3 : 2;
+            if (Math.abs(target[axis] - card[axis]) > posLimit || Math.abs(card.v[axis]) > velLimit) busy = true;
           }
           write(card, s);
         }
@@ -374,6 +380,10 @@ const CardSwap = forwardRef(
           state.last = 0;
           for (const card of deck) {
             if (card.top && card.phase === 'rest') card.top = 0;
+          }
+          if (!state.settled) {
+            state.settled = true;
+            s.onSettle?.();
           }
         }
       };
@@ -423,6 +433,7 @@ const CardSwap = forwardRef(
         const s = settingsRef.current;
         const time = performance.now();
         const stagger = 0.05 / s.speed;
+        state.settled = false;
         if (direction > 0) {
           const front = deck[state.order[0]];
           state.order = [...state.order.slice(1), front.index];
@@ -508,6 +519,7 @@ const CardSwap = forwardRef(
           card.v = { x: 0, y: 0, z: 0, r: 0, p: 0 };
           root.setPointerCapture?.(event.pointerId);
           root.style.cursor = 'grabbing';
+          settingsRef.current.onDragChange?.(true);
         }
         const card = deck[drag.index];
         const base = slot(0, s);
@@ -564,6 +576,7 @@ const CardSwap = forwardRef(
           schedule();
           return;
         }
+        settingsRef.current.onDragChange?.(false);
         root.releasePointerCapture?.(event.pointerId);
         const s = settingsRef.current;
         const card = deck[drag.index];
@@ -638,6 +651,7 @@ const CardSwap = forwardRef(
       };
 
       if (intro && !reduce) {
+        state.settled = false;
         deck.forEach(card => {
           card.from = 0;
           card.hold = now + (card.pos * 70) / s0.speed;

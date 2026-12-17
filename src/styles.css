@@ -1667,6 +1667,33 @@ video {
   transition: transform 1.1s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+.project__media {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+}
+
+.project__media .project__poster,
+.project__media .project__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.project__media .project__video {
+  opacity: 0;
+  transition:
+    opacity 0.22s linear,
+    transform 1.1s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.project__media.is-video-ready .project__video {
+  opacity: 1;
+}
+
 .project__visual:hover img,
 .project__visual:hover .project__video {
   transform: scale(1.035);
@@ -2047,6 +2074,28 @@ video {
 @media (max-width: 768px) {
   .work-stack .project__overlay-title {
     display: none;
+  }
+
+  .work-stack__swap .card-swap-slot {
+    box-shadow:
+      0 22px 44px -28px rgba(0, 0, 0, 0.92),
+      0 0 32px -26px rgba(216, 184, 134, 0.45);
+  }
+
+  .work-stack .arcane-card-decor--media .arcane-card-decor__corner {
+    filter: none;
+  }
+
+  .work-stack .arcane-card-decor--media .arcane-card-decor__crest,
+  .work-stack .project__open {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgba(6, 11, 20, 0.78);
+  }
+
+  .work-stack .project__visual:hover img,
+  .work-stack .project__visual:hover .project__video {
+    transform: none;
   }
 
   .work-stack__controls {

@@ -379,8 +379,9 @@ function SectionLabel({ index, label, note, chapter }) {
   );
 }
 
-function ProjectCover({ project }) {
+function ProjectCover({ project, armed = false, shouldPlay = false }) {
   const videoRef = useRef(null);
+  const [videoReady, setVideoReady] = useState(false);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -388,53 +389,63 @@ function ProjectCover({ project }) {
 
     video.muted = true;
     video.defaultMuted = true;
-    let disposed = false;
 
-    const play = () => {
-      if (disposed) return;
-      const attempt = video.play();
-      if (attempt) attempt.catch(() => {});
-    };
-
-    const events = ["loadeddata", "canplay", "canplaythrough"];
-    events.forEach((event) => video.addEventListener(event, play));
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) play();
-      },
-      { threshold: 0.2 },
-    );
-    observer.observe(video);
-
-    const handleVisibility = () => {
-      if (!document.hidden) play();
-    };
-    document.addEventListener("visibilitychange", handleVisibility);
-    play();
-
+    const markReady = () => setVideoReady(true);
+    if (video.readyState >= 2) markReady();
+    video.addEventListener("loadeddata", markReady);
+    video.addEventListener("canplay", markReady);
     return () => {
-      disposed = true;
-      events.forEach((event) => video.removeEventListener(event, play));
-      observer.disconnect();
-      document.removeEventListener("visibilitychange", handleVisibility);
+      video.removeEventListener("loadeddata", markReady);
+      video.removeEventListener("canplay", markReady);
     };
   }, [project.video]);
 
+  // 进入作品区附近后才升级为完整预加载，避免首屏浪费流量
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !armed || video.preload === "auto") return;
+    video.preload = "auto";
+    video.load();
+  }, [armed, project.video]);
+
+  // 在切换动画完全停稳、卡片处于前台且位于视口内时才播放，避免动画中解码造成掉帧
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    if (shouldPlay) {
+      const attempt = video.play();
+      if (attempt) attempt.catch(() => {});
+    } else {
+      video.pause();
+    }
+  }, [shouldPlay, project.video]);
+
   if (project.video) {
     return (
-      <video
-        ref={videoRef}
-        className="project__video"
-        src={project.video}
-        poster={project.poster}
-        autoPlay
-        muted
-        loop
-        playsInline
-        preload="metadata"
-        aria-hidden="true"
-      />
+      <span className={`project__media ${videoReady ? "is-video-ready" : ""}`}>
+        <img
+          className="project__poster"
+          src={project.image}
+          alt=""
+          aria-hidden="true"
+          draggable="false"
+          loading="lazy"
+          decoding="async"
+        />
+        <video
+          ref={videoRef}
+          className="project__video"
+          src={project.video}
+          poster={project.poster}
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          tabIndex={-1}
+          aria-hidden="true"
+        />
+      </span>
     );
   }
 
@@ -450,6 +461,11 @@ function WorkStack({ projects, onOpen, paused = false }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [captionIndex, setCaptionIndex] = useState(0);
   const [captionVisible, setCaptionVisible] = useState(true);
+  const [settled, setSettled] = useState(true);
+  const [dragging, setDragging] = useState(false);
+  const [nearView, setNearView] = useState(false);
+  const [inView, setInView] = useState(false);
+  const [pageVisible, setPageVisible] = useState(true);
 
   useEffect(() => () => window.clearTimeout(captionTimer.current), []);
 
@@ -481,9 +497,39 @@ function WorkStack({ projects, onOpen, paused = false }) {
     };
   }, []);
 
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el) return undefined;
+
+    // 提前 240px 预加载视频；真正进入视口后才允许播放与自动切换联动
+    const preloadObserver = new IntersectionObserver(
+      (entries) => setNearView(Boolean(entries[entries.length - 1]?.isIntersecting)),
+      { rootMargin: "240px 0px", threshold: 0 },
+    );
+    const viewObserver = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[entries.length - 1];
+        setInView(Boolean(entry?.isIntersecting) && (entry?.intersectionRatio ?? 0) >= 0.15);
+      },
+      { threshold: [0, 0.15, 0.4, 0.75] },
+    );
+    preloadObserver.observe(el);
+    viewObserver.observe(el);
+
+    const onVisibility = () => setPageVisible(!document.hidden);
+    onVisibility();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      preloadObserver.disconnect();
+      viewObserver.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
+
   const handleChange = (index) => {
     frontRef.current = index;
     setActiveIndex(index);
+    setSettled(false);
     setCaptionVisible(false);
     window.clearTimeout(captionTimer.current);
     captionTimer.current = window.setTimeout(() => {
@@ -491,6 +537,8 @@ function WorkStack({ projects, onOpen, paused = false }) {
       setCaptionVisible(true);
     }, 170);
   };
+
+  const handleSettle = () => setSettled(true);
 
   const handleCardClick = (index) => {
     if (index === frontRef.current) onOpen(projects[index]);
@@ -530,10 +578,13 @@ function WorkStack({ projects, onOpen, paused = false }) {
           intro
           theme="dark"
           onChange={handleChange}
+          onSettle={handleSettle}
+          onDragChange={setDragging}
           onCardClick={handleCardClick}
         >
           {projects.map((project, index) => {
             const isFront = index === activeIndex;
+            const shouldPlay = isFront && settled && inView && pageVisible && !paused && !dragging;
             return (
               <Card key={project.id} customClass="work-stack__card">
                 <button
@@ -541,11 +592,7 @@ function WorkStack({ projects, onOpen, paused = false }) {
                   className="project__visual"
                   aria-label={isFront ? `查看${project.title}项目详情` : `切换到${project.title}`}
                 >
-                  {isFront ? (
-                    <ProjectCover project={project} />
-                  ) : (
-                    <img src={project.image} alt="" aria-hidden="true" draggable="false" loading="lazy" decoding="async" />
-                  )}
+                  <ProjectCover project={project} armed={nearView} shouldPlay={shouldPlay} />
                   <ArcaneCardDecor className="arcane-card-decor--media" rune={null} />
                   <span className="project__index">P.{project.number}</span>
                   <span className="project__year">{project.year}</span>
@@ -878,17 +925,6 @@ function App() {
     const timer = window.setTimeout(() => setPhoneCopied(false), 2200);
     return () => window.clearTimeout(timer);
   }, [phoneCopied]);
-
-  useEffect(() => {
-    const preview = document.querySelector(".project__video");
-    if (!preview) return;
-
-    if (activeProject) {
-      preview.pause();
-    } else {
-      preview.play().catch(() => {});
-    }
-  }, [activeProject]);
 
   return (
     <div className="site-shell">
