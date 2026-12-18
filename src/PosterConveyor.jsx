@@ -6,7 +6,8 @@ import "./PosterConveyor.css";
  * A slow rightward "sushi conveyor" of product posters.
  * Two identical sets make the rightward marquee seamless.
  * Users can grab and drag the belt left / right (mouse, touch, pen) or use
- * arrow keys while a card is focused; releasing hands control back to the drift.
+ * arrow keys while a card is focused; a firm fling coasts briefly with
+ * friction before handing control back to the slow drift.
  */
 export default function PosterConveyor({ posters }) {
   const [active, setActive] = useState(null);
@@ -19,7 +20,9 @@ export default function PosterConveyor({ posters }) {
     keyboardFocus: false,
     pressed: false,
     dragging: false,
+    inertia: false,
   });
+  const inertiaRef = useRef({ raf: 0 });
   const suppressClickRef = useRef(false);
   const suppressTimerRef = useRef(0);
 
@@ -69,12 +72,84 @@ export default function PosterConveyor({ posters }) {
 
   const syncPlayback = useCallback(() => {
     const f = flagsRef.current;
-    const shouldPause = f.hovered || f.keyboardFocus || f.pressed || f.dragging;
+    const shouldPause = f.hovered || f.keyboardFocus || f.pressed || f.dragging || f.inertia;
     const anims = getAnims();
     if (!anims.trackAnim) return;
     if (shouldPause) pauseAnims(anims);
     else playAnims(anims);
   }, [getAnims, pauseAnims, playAnims]);
+
+  const cancelInertia = useCallback(
+    (resume = false) => {
+      if (inertiaRef.current.raf) {
+        cancelAnimationFrame(inertiaRef.current.raf);
+        inertiaRef.current.raf = 0;
+      }
+      if (flagsRef.current.inertia) {
+        flagsRef.current.inertia = false;
+        if (resume) syncPlayback();
+      }
+    },
+    [syncPlayback],
+  );
+
+  const startInertia = useCallback(
+    (velocityPx, anims) => {
+      const track = trackRef.current;
+      const trackAnim = anims?.trackAnim;
+      if (!track || !trackAnim) return false;
+      const duration = Number(trackAnim.effect?.getTiming?.().duration) || 0;
+      const halfWidth = track.scrollWidth / 2;
+      if (!duration || !halfWidth) return false;
+
+      const MAX_VELOCITY = 2000; // px/s — keeps hard flings from spinning the belt
+      const MIN_VELOCITY = 130; // px/s — gentler drags settle without coasting
+      const STOP_VELOCITY = 14;
+      const FRICTION_TAU = 0.34; // seconds; coast distance ≈ v0 * tau
+
+      let velocity = Math.max(-MAX_VELOCITY, Math.min(MAX_VELOCITY, velocityPx));
+      if (Math.abs(velocity) < MIN_VELOCITY) return false;
+
+      const beltAnim = anims.beltAnim;
+      pauseAnims(anims);
+      flagsRef.current.inertia = true;
+      cancelAnimationFrame(inertiaRef.current.raf);
+      let last = performance.now();
+
+      const step = (now) => {
+        if (!flagsRef.current.inertia) return;
+        let dt = (now - last) / 1000;
+        last = now;
+        if (dt <= 0) {
+          inertiaRef.current.raf = requestAnimationFrame(step);
+          return;
+        }
+        if (dt > 0.05) dt = 0.05; // tab-switch / long-frame guard
+
+        const decay = Math.exp(-dt / FRICTION_TAU);
+        const pxDelta = velocity * FRICTION_TAU * (1 - decay);
+        velocity *= decay;
+
+        const current = Number(trackAnim.currentTime) || 0;
+        const next = current + (pxDelta / halfWidth) * duration;
+        const wrapped = ((next % duration) + duration) % duration;
+        trackAnim.currentTime = wrapped;
+        if (beltAnim) beltAnim.currentTime = wrapped;
+
+        if (Math.abs(velocity) < STOP_VELOCITY) {
+          inertiaRef.current.raf = 0;
+          flagsRef.current.inertia = false;
+          syncPlayback();
+          return;
+        }
+        inertiaRef.current.raf = requestAnimationFrame(step);
+      };
+
+      inertiaRef.current.raf = requestAnimationFrame(step);
+      return true;
+    },
+    [pauseAnims, syncPlayback],
+  );
 
   const endGesture = useCallback(
     (event, cancelled) => {
@@ -84,6 +159,7 @@ export default function PosterConveyor({ posters }) {
       gestureRef.current = null;
 
       const vp = viewportRef.current;
+      let inertiaVelocity = 0;
       if (g.dragging) {
         if (vp?.hasPointerCapture?.(g.pointerId)) {
           try {
@@ -100,6 +176,11 @@ export default function PosterConveyor({ posters }) {
           suppressTimerRef.current = window.setTimeout(() => {
             suppressClickRef.current = false;
           }, 300);
+
+          // Fling velocity from the pointer's recent motion; if the pointer
+          // rested briefly before lifting, treat it as a gentle drop.
+          const idle = performance.now() - g.lastMoveTime;
+          if (idle < 70 && Number.isFinite(g.velocity)) inertiaVelocity = g.velocity;
         }
       }
 
@@ -125,9 +206,14 @@ export default function PosterConveyor({ posters }) {
         }
       }
 
-      syncPlayback();
+      const startedInertia =
+        !cancelled &&
+        g.dragging &&
+        Math.abs(inertiaVelocity) > 0 &&
+        startInertia(inertiaVelocity, g.anims);
+      if (!startedInertia) syncPlayback();
     },
-    [syncPlayback],
+    [startInertia, syncPlayback],
   );
 
   useEffect(() => {
@@ -136,6 +222,19 @@ export default function PosterConveyor({ posters }) {
       if (!g || event.pointerId !== g.pointerId) return;
       const dx = event.clientX - g.startX;
       const dy = event.clientY - g.startY;
+
+      // Exponentially smoothed pointer velocity for release inertia.
+      const now = performance.now();
+      const dt = now - g.lastMoveTime;
+      if (dt > 0) {
+        const instant = ((event.clientX - g.lastX) / dt) * 1000;
+        if (Number.isFinite(instant)) {
+          const weight = dt > 90 ? 1 : 0.5;
+          g.velocity = g.velocity * (1 - weight) + instant * weight;
+        }
+      }
+      g.lastX = event.clientX;
+      g.lastMoveTime = now;
 
       if (!g.dragging) {
         const absX = Math.abs(dx);
@@ -197,6 +296,8 @@ export default function PosterConveyor({ posters }) {
   useEffect(
     () => () => {
       window.clearTimeout(suppressTimerRef.current);
+      if (inertiaRef.current.raf) cancelAnimationFrame(inertiaRef.current.raf);
+      inertiaRef.current.raf = 0;
     },
     [],
   );
@@ -205,6 +306,7 @@ export default function PosterConveyor({ posters }) {
   const handlePointerDown = (event) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
     if (gestureRef.current) return;
+    cancelInertia(false);
     const vp = viewportRef.current;
     const anims = getAnims();
     let baseTime = 0;
@@ -223,6 +325,9 @@ export default function PosterConveyor({ posters }) {
       baseScrollLeft: vp?.scrollLeft || 0,
       anims,
       dragging: false,
+      lastX: event.clientX,
+      lastMoveTime: performance.now(),
+      velocity: 0,
     };
     flagsRef.current.pressed = true;
   };
@@ -271,6 +376,7 @@ export default function PosterConveyor({ posters }) {
     const anims = getAnims();
     if (anims.trackAnim) {
       event.preventDefault();
+      cancelInertia(false);
       const duration = Number(anims.trackAnim.effect?.getTiming?.().duration) || 0;
       const count = posters?.length || 1;
       if (!duration) return;
