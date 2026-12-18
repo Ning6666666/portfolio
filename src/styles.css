@@ -1189,12 +1189,44 @@ video {
 }
 
 .section-label {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding-bottom: 22px;
-  border-bottom: 1px solid transparent;
-  border-image: linear-gradient(90deg, rgba(216, 184, 134, 0.48), rgba(157, 184, 210, 0.2) 38%, rgba(241, 237, 228, 0.08) 100%) 1;
+}
+
+.section-label::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(216, 184, 134, 0.48), rgba(157, 184, 210, 0.2) 38%, rgba(241, 237, 228, 0.08) 100%);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 1.35s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.section-label.is-lit::after {
+  transform: scaleX(1);
+}
+
+.reveal-line {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+
+.reveal-line > span {
+  display: block;
+}
+
+.reveal-line > em {
+  display: inline-block;
 }
 
 .section-label__index {
@@ -4579,6 +4611,13 @@ video {
     transform: none;
   }
 
+  .section-label::after {
+    transform: scaleX(1);
+    transition: none;
+  }
+
+  .reveal-line > span,
+  .reveal-line > em,
   .hero-line > span {
     transform: none;
   }

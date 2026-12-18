@@ -7,17 +7,8 @@ import GooeyNav from "./GooeyNav";
 import TiltedCard from "./TiltedCard";
 import CardSwap, { Card } from "./CardSwap";
 import Starfield from "./Starfield";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArcaneSigil, ArcaneCardDecor, RuneShower } from "./ArcaneSigil";
 import { initPortfolioAnimations } from "./animations";
-
-function RefreshScrollOnMount() {
-  useEffect(() => {
-    const id = window.requestAnimationFrame(() => ScrollTrigger.refresh());
-    return () => window.cancelAnimationFrame(id);
-  }, []);
-  return null;
-}
 
 // 重资源 / 首屏外组件按需加载：减小首屏主包体积，避免阻塞首屏渲染
 const ArcaneWhales = lazy(() => import("./ArcaneWhales"));
@@ -841,15 +832,33 @@ function App() {
     const hash = window.location.hash;
     if (!hash) return undefined;
 
+    let cancelled = false;
     const scrollToHash = () => {
+      if (cancelled) return;
       const target = document.querySelector(hash);
-      if (target) target.scrollIntoView({ block: "start", behavior: "auto" });
+      if (!target) return;
+      const top = target.getBoundingClientRect().top + window.scrollY;
+      const root = document.documentElement;
+      const previousBehavior = root.style.scrollBehavior;
+      root.style.scrollBehavior = "auto";
+      window.scrollTo(0, Math.max(0, top));
+      root.style.scrollBehavior = previousBehavior;
     };
 
     const frame = window.requestAnimationFrame(scrollToHash);
+    const loadListener = () => window.requestAnimationFrame(scrollToHash);
+    if (document.readyState === "complete") {
+      window.requestAnimationFrame(scrollToHash);
+    } else {
+      window.addEventListener("load", loadListener, { once: true });
+    }
     document.fonts?.ready.then(scrollToHash);
 
-    return () => window.cancelAnimationFrame(frame);
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("load", loadListener);
+    };
   }, []);
 
   useEffect(() => {
@@ -1198,10 +1207,15 @@ function App() {
 
               <div className="about__content">
                 <h2 className="about__statement" data-reveal>
-                  把策略、审美与技术，
-                  <br />
-                  编织成一套
-                  <em>会呼吸的视觉系统。</em>
+                  <span className="reveal-line">
+                    <span>把策略、审美与技术，</span>
+                  </span>
+                  <span className="reveal-line">
+                    <span>编织成一套</span>
+                  </span>
+                  <span className="reveal-line">
+                    <em>会呼吸的视觉系统。</em>
+                  </span>
                 </h2>
 
                 <div className="about__summary" data-reveal>
@@ -1378,7 +1392,6 @@ function App() {
                   <Suspense fallback={null}>
                     <ArcaneTome project={project} />
                     <PosterConveyor posters={productPosters} />
-                    <RefreshScrollOnMount />
                   </Suspense>
                 </div>
               ))}
@@ -1538,11 +1551,15 @@ function App() {
               </p>
 
               <h2 data-reveal>
-                LET&apos;S MAKE
-                <br />
-                <em>SOMETHING</em>
-                <br />
-                WORTH FEELING.
+                <span className="reveal-line">
+                  <span>LET&apos;S MAKE</span>
+                </span>
+                <span className="reveal-line">
+                  <em>SOMETHING</em>
+                </span>
+                <span className="reveal-line">
+                  <span>WORTH FEELING.</span>
+                </span>
               </h2>
 
               <div className="contact__actions" data-reveal>
